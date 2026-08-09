@@ -1,0 +1,5 @@
+# Core runtime dependency (also declared in pyproject.toml).
+cryptography>=41.0.0
+
+# Optional: enables --clip / clipboard support in the CLI.
+# pyperclip>=1.8.0

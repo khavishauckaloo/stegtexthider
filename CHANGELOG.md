@@ -1,0 +1,30 @@
+# Changelog
+
+## 0.2.0
+
+**Breaking change:** stego text produced by 0.1.0 cannot be decoded by
+0.2.0, and vice versa. The internal character set and cipher both
+changed. Re-encode anything you need with the new version.
+
+- **Fixed a real platform-compatibility bug**: 0.1.0 used U+200B (ZERO
+  WIDTH SPACE) as one of its two bit-encoding characters. U+200B is
+  known to be stripped by Gmail, which would have silently corrupted
+  hidden payloads sent through it. Switched to a character set that
+  avoids known-problematic characters (U+200C, U+2060, U+200D, U+2062).
+- **Upgraded encryption from AES-128-CBC+HMAC (via Fernet) to
+  AES-256-GCM**: a 256-bit key (matching/exceeding comparable tools)
+  in an authenticated-encryption mode, so integrity checking is always
+  part of the primitive itself rather than a separate step.
+- **Added a local web UI**: `stegtexthider --web-ui` launches a
+  dependency-free, browser-based interface (dark "hacker terminal"
+  theme) exposing the same encode / decode / check-for-hidden-data
+  functionality as the CLI and library, with clipboard and file-upload
+  support handled client-side in the browser.
+- Added `--host`, `--port`, and `--no-browser` options for the web UI.
+
+## 0.1.0
+
+Initial release: compression (zlib) + encryption (PBKDF2 + Fernet) +
+invisible-Unicode-character text steganography, as a Python library and
+CLI, with optional clipboard support and `STEGTEXTHIDER_PASSWORD`
+environment variable support.

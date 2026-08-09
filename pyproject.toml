@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stegtexthider"
+version = "0.2.0"
+description = "Hide password-encrypted secrets inside plain text using invisible Unicode characters."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Khavish Auckaloo", email = "301292531+a-khavish@users.noreply.github.com" }
+]
+keywords = [
+    "steganography", "stego", "cryptography", "security", "privacy",
+    "zero-width", "unicode", "text-hiding", "encryption",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security :: Cryptography",
+    "Topic :: Communications",
+]
+dependencies = [
+    "cryptography>=41.0.0",
+]
+
+[project.optional-dependencies]
+clipboard = ["pyperclip>=1.8.0"]
+dev = ["pytest>=7.0.0", "build>=1.0.0", "twine>=4.0.0"]
+
+[project.urls]
+Homepage = "https://github.com/a-khavish/stegtexthider"
+Repository = "https://github.com/a-khavish/stegtexthider"
+Issues = "https://github.com/a-khavish/stegtexthider/issues"
+
+[project.scripts]
+stegtexthider = "stegtexthider.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+# Ensure "src" is searched before the repo root when resolving imports,
+# so `import stegtexthider` in tests always resolves to the real package
+# (src/stegtexthider/) rather than the top-level stegtexthider.py
+# convenience script that sits next to it.
+pythonpath = ["src"]
