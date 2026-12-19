@@ -38,9 +38,9 @@ clipboard = ["pyperclip>=1.8.0"]
 dev = ["pytest>=7.0.0", "build>=1.0.0", "twine>=4.0.0"]
 
 [project.urls]
-Homepage = "https://github.com/a-khavish/stegtexthider"
-Repository = "https://github.com/a-khavish/stegtexthider"
-Issues = "https://github.com/a-khavish/stegtexthider/issues"
+Homepage = "https://github.com/khavishauckaloo/stegtexthider"
+Repository = "https://github.com/khavishauckaloo/stegtexthider"
+Issues = "https://github.com/khavishauckaloo/stegtexthider/issues"
 
 [project.scripts]
 stegtexthider = "stegtexthider.cli:main"
