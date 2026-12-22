@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.8"
 license = { file = "LICENSE" }
 authors = [
-    { name = "Khavish Auckaloo", email = "301292531+a-khavish@users.noreply.github.com" }
+    { name = "Khavish Auckaloo", email = "a.khavish.personal@gmail.com" }
 ]
 keywords = [
     "steganography", "stego", "cryptography", "security", "privacy",
