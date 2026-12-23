@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0
+
+- **Fixed:** messages could not be read back when the cover text contained
+  joined emoji, Persian text or other invisible characters.
+- **Fixed:** hidden characters could split emoji and other joined letters.
+  They now go only after spaces or at the end.
+- **New hidden format.** Version 0.3.0 opens messages made by 0.2.x, but 0.2.x
+  cannot open new ones.
+- PBKDF2 rounds raised from 390,000 to 600,000 for new messages.
+- Cover text that already contains U+2061 to U+2064 is now refused.
+- Added the `scan` command, `scan_text()` and `clean_text()`.
+- Web page: new design, plain English, and protection against requests from
+  other web sites.
+- Clearer error messages; `--port 0` now works.
+- Python 3.8 is no longer supported.
+- Added tests, GitHub Actions, ARCHITECTURE.md and SECURITY.md.
+
 ## 0.2.0
 
 **Breaking change:** stego text produced by 0.1.0 cannot be decoded by

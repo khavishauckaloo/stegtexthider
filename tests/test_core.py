@@ -3,6 +3,7 @@ Tests for stegtexthider.core. Run with:  pytest
 """
 
 import pytest
+from conftest import visible
 
 from stegtexthider import (
     encode_message,
@@ -74,9 +75,7 @@ def test_visible_text_unchanged():
     in order, in the stego output (invisible chars aside)."""
     cover = "This exact sentence must remain readable."
     stego = encode_message(cover, "secret", "pw")
-    zw_chars = set('\u200c\u2060\u200d\u2062')
-    visible_only = ''.join(c for c in stego if c not in zw_chars)
-    assert visible_only == cover
+    assert visible(stego) == cover
 
 
 def test_does_not_use_gmail_blocked_zero_width_space():

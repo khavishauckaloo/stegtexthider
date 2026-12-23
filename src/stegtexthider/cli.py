@@ -24,15 +24,38 @@ import argparse
 import os
 import sys
 
-from .core import (
-    encode_message,
-    decode_message,
-    StegoError,
-    NoHiddenDataError,
-    WrongPasswordError,
-)
+from . import __version__
+from .core import encode_message, decode_message, StegoError
+from .scan import scan_text, clean_text
 
 ENV_PASSWORD_VAR = "STEGTEXTHIDER_PASSWORD"
+
+
+def _fail(message, status=1):
+    print(f"Error: {message}", file=sys.stderr)
+    sys.exit(status)
+
+
+# newline='' keeps line endings exactly as they are, on every system.
+def _read(path, status=1) -> str:
+    try:
+        with open(path, 'r', encoding='utf-8', newline='') as fh:
+            return fh.read()
+    except UnicodeDecodeError:
+        _fail(f"{path} is not a UTF-8 text file.", status)
+    except OSError as exc:
+        _fail(f"cannot read {path} ({exc.strerror}).", status)
+
+
+def _write(path, text, status=1) -> None:
+    try:
+        data = text.encode('utf-8')
+        with open(path, 'wb') as fh:
+            fh.write(data)
+    except UnicodeEncodeError:
+        _fail("the text contains characters that cannot be saved.", status)
+    except OSError as exc:
+        _fail(f"cannot write {path} ({exc.strerror}).", status)
 
 
 def _get_password(args) -> str:
@@ -71,31 +94,21 @@ def _cmd_encode(args):
     try:
         stego_text = encode_message(args.cover or "", args.message, password)
     except (StegoError, ValueError, TypeError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+        _fail(str(exc))
 
     if args.clip:
         pyperclip = _get_clipboard_module()
         try:
             pyperclip.copy(stego_text)
         except Exception as exc:
-            print(f"Error: could not access the system clipboard ({exc}). "
-                  f"Try again with -o/--output to write to a file instead.",
-                  file=sys.stderr)
-            sys.exit(1)
+            _fail(f"could not access the system clipboard ({exc}). "
+                  f"Try again with -o/--output to write to a file instead.")
         print("Done. The secret text has been hidden and copied to your clipboard.")
-        print("Recommended: if you're sending this to someone else or posting it "
-              "anywhere, save it to a file (-o) and share/upload that file instead "
-              "of pasting the clipboard contents — pasting into a chat/post box "
-              "risks the platform silently stripping the invisible characters.")
     else:
-        with open(args.output, 'w', encoding='utf-8') as fh:
-            fh.write(stego_text)
+        _write(args.output, stego_text)
         print(f"Done. The secret text has been hidden and saved to: {args.output}")
-        print("Recommended: share/upload this file directly (e.g. as an email or "
-              "chat attachment) rather than pasting its contents into a message "
-              "box or post — pasting risks the platform silently stripping the "
-              "invisible characters that carry the hidden message.")
+    print("To send it, attach the file. Pasting it into a chat or post can "
+          "silently remove the hidden characters.")
 
 
 def _cmd_decode(args):
@@ -106,33 +119,86 @@ def _cmd_decode(args):
         try:
             stego_text = pyperclip.paste()
         except Exception as exc:
-            print(f"Error: could not access the system clipboard ({exc}). "
-                  f"Try again with -i/--input to read from a file instead.",
-                  file=sys.stderr)
-            sys.exit(1)
+            _fail(f"could not access the system clipboard ({exc}). "
+                  f"Try again with -i/--input to read from a file instead.")
     else:
-        with open(args.input, 'r', encoding='utf-8') as fh:
-            stego_text = fh.read()
+        stego_text = _read(args.input)
 
     try:
         message = decode_message(stego_text, password)
-    except NoHiddenDataError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
-    except WrongPasswordError as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    except StegoError as exc:
+        _fail(str(exc))
 
-    print(message)
+    try:
+        print(message)
+    except UnicodeEncodeError:
+        # Consoles with a limited character set (older Windows terminals).
+        sys.stdout.buffer.write(message.encode('utf-8') + b'\n')
+
+
+def _iter_files(paths):
+    for path in paths:
+        if os.path.isdir(path):
+            for root, dirs, files in os.walk(path):
+                dirs[:] = sorted(d for d in dirs if d != '.git')
+                for name in sorted(files):
+                    yield os.path.join(root, name), False
+        else:
+            yield path, True
+
+
+def _cmd_scan(args):
+    """Exit status: 0 nothing found, 1 invisible characters found, 2 error."""
+    if args.clean or args.output:
+        if not (args.clean and args.output):
+            _fail("--clean and -o/--output go together.", 2)
+        if len(args.paths) != 1 or os.path.isdir(args.paths[0]):
+            _fail("--clean works on one file at a time.", 2)
+        text = _read(args.paths[0], 2)
+        removed = len(scan_text(text))
+        _write(args.output, clean_text(text), 2)
+        print(f"Removed {removed} invisible character(s). Saved to: {args.output}")
+        return
+
+    found = errors = 0
+    for path, named in _iter_files(args.paths):
+        try:
+            with open(path, 'r', encoding='utf-8', newline='') as fh:
+                text = fh.read()
+        except UnicodeDecodeError:
+            if named:
+                print(f"Error: {path} is not a UTF-8 text file.", file=sys.stderr)
+                errors += 1
+            continue  # binary files inside a folder are skipped
+        except OSError as exc:
+            print(f"Error: cannot read {path} ({exc.strerror}).", file=sys.stderr)
+            errors += 1
+            continue
+        findings = scan_text(text)
+        found += len(findings)
+        for f in findings[:args.limit]:
+            print(f"{path}:{f.line}:{f.column}: {f.codepoint} {f.name} ({f.kind})")
+        if len(findings) > args.limit:
+            print(f"{path}: ... and {len(findings) - args.limit} more")
+
+    print(f"{found} invisible character(s) found." if found
+          else "No suspicious invisible characters found.")
+    if errors:
+        sys.exit(2)
+    if found:
+        sys.exit(1)
 
 
 def _cmd_webui(args):
     from .webui import run_server, DEFAULT_HOST, DEFAULT_PORT
-    run_server(
-        host=args.host or DEFAULT_HOST,
-        port=args.port or DEFAULT_PORT,
-        open_browser=not args.no_browser,
-    )
+    try:
+        run_server(
+            host=args.host or DEFAULT_HOST,
+            port=DEFAULT_PORT if args.port is None else args.port,
+            open_browser=not args.no_browser,
+        )
+    except (OSError, OverflowError) as exc:
+        _fail(f"could not start the web page ({exc}). Try another --port.")
 
 
 def build_parser():
@@ -151,12 +217,12 @@ EXAMPLES
 --------
 Encode, saving the stego text to a file:
     stegtexthider encode -c "The weather is lovely today." \\
-        -m "meet at the old bridge, midnight" -p "correcthorse" -o stego.txt
+        -m "the key is under the pot" -p "correcthorse" -o stego.txt
 
 Encode, copying the stego text straight to the clipboard instead of a file
 (requires: pip install stegtexthider[clipboard]):
     stegtexthider encode -c "The weather is lovely today." \\
-        -m "meet at the old bridge, midnight" -p "correcthorse" --clip
+        -m "the key is under the pot" -p "correcthorse" --clip
 
 Decode from a file:
     stegtexthider decode -i stego.txt -p "correcthorse"
@@ -168,11 +234,16 @@ Skip -p by setting a password via environment variable (handy for scripts):
     export {ENV_PASSWORD_VAR}="correcthorse"
     stegtexthider decode -i stego.txt
 
+Check a folder for invisible characters:
+    stegtexthider scan docs/
+
 Launch the local web UI (opens your browser automatically):
     stegtexthider --web-ui
     stegtexthider --web-ui --port 9000
 """,
     )
+    parser.add_argument('--version', action='version',
+                        version=f"%(prog)s {__version__}")
     parser.add_argument(
         '--web-ui', action='store_true',
         help="Launch a local web UI in your browser with all the same "
@@ -278,6 +349,21 @@ Launch the local web UI (opens your browser automatically):
              f"— no partial or garbled message is ever shown."
     )
     dec.set_defaults(func=_cmd_decode)
+
+    # ---------------------- scan subcommand ----------------------
+    scan = sub.add_parser(
+        'scan',
+        help='Find (and remove) invisible characters in files.',
+        description='Report invisible characters in text files or folders. '
+                    'Exit status: 0 nothing found, 1 found, 2 error.',
+    )
+    scan.add_argument('paths', nargs='+', metavar='PATH', help="Files or folders.")
+    scan.add_argument('--clean', action='store_true',
+                      help="Write a copy without the invisible characters (needs -o).")
+    scan.add_argument('-o', '--output', metavar='PATH', help="Where --clean writes.")
+    scan.add_argument('--limit', type=int, default=20, metavar='N',
+                      help="Most lines to list per file (default: 20).")
+    scan.set_defaults(func=_cmd_scan)
 
     return parser
 

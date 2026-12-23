@@ -17,6 +17,7 @@ Import the public functions directly:
 """
 
 import os
+import unicodedata
 import zlib
 
 from cryptography.exceptions import InvalidTag
@@ -37,22 +38,24 @@ __all__ = [
 # Constants
 # --------------------------------------------------------------------------
 
-# Invisible Unicode characters used to encode bits into text. None of these
-# render as visible glyphs in standard fonts/terminals/browsers.
-#
-# NOTE: U+200B (ZERO WIDTH SPACE) is deliberately NOT used here. It is
-# known to be stripped by some major platforms (e.g. Gmail), which would
-# silently corrupt the hidden payload. The characters below were chosen
-# to avoid known-problematic ones.
-_BIT0_CHAR = '\u200c'        # ZERO WIDTH NON-JOINER — represents bit 0
-_BIT1_CHAR = '\u2060'        # WORD JOINER — represents bit 1
-_END_MARKER = '\u200d\u2062'  # ZERO WIDTH JOINER + INVISIBLE TIMES => marks end of payload
-_ALL_ZW_CHARS = {_BIT0_CHAR, _BIT1_CHAR, '\u200d', '\u2062'}
+# Format 2 (written by this version): four invisible characters, each carrying
+# two bits. Cover text that already contains one of them is rejected, so the
+# hidden bytes can never be confused with characters that belong to the cover.
+# U+200C/U+200D (used by emoji and Persian, among others) are left alone.
+_ALPHABET = '\u2061\u2062\u2063\u2064'
+_MAGIC = b'SH\x02'  # marks a format 2 payload; also authenticated by AES-GCM
+
+# Format 1 (versions 0.2.x): read only, so that old messages still open.
+_V1_BIT0 = '\u200c'
+_V1_BIT1 = '\u2060'
+_V1_END = '\u200d\u2062'
+_V1_CHARS = {_V1_BIT0, _V1_BIT1, '\u200d', '\u2062'}
+_V1_ITERATIONS = 390_000
 
 _SALT_SIZE = 16
 _NONCE_SIZE = 12  # 96-bit nonce, the size recommended for AES-GCM
 _AES_KEY_SIZE = 32  # 32 bytes = 256-bit key -> AES-256
-_PBKDF2_ITERATIONS = 390_000
+_PBKDF2_ITERATIONS = 600_000
 _ZLIB_LEVEL = 9  # maximum compression
 
 
@@ -102,41 +105,37 @@ def _decompress(data: bytes) -> bytes:
 # tamper-checked unconditionally — there's no optional/off-by-default
 # integrity flag to forget to enable.
 
-def _derive_key(password: str, salt: bytes) -> bytes:
-    """Derive a raw 32-byte (256-bit) AES key from a password + salt."""
+def _derive_key(password: str, salt: bytes, iterations: int) -> bytes:
+    """Derive a 256-bit AES key from a password and salt."""
     kdf = PBKDF2HMAC(
         algorithm=hashes.SHA256(),
         length=_AES_KEY_SIZE,
         salt=salt,
-        iterations=_PBKDF2_ITERATIONS,
+        iterations=iterations,
     )
     return kdf.derive(password.encode('utf-8'))
 
 
-def _encrypt(compressed_message: bytes, password: str) -> bytes:
-    """Encrypt compressed message bytes with password.
-    Returns salt || nonce || ciphertext (ciphertext includes the GCM tag)."""
+def _encrypt(data: bytes, password: str) -> bytes:
+    """Return salt || nonce || ciphertext (the ciphertext includes the GCM tag)."""
     salt = os.urandom(_SALT_SIZE)
     nonce = os.urandom(_NONCE_SIZE)
-    key = _derive_key(password, salt)
-    ciphertext = AESGCM(key).encrypt(nonce, compressed_message, None)
-    return salt + nonce + ciphertext
+    key = _derive_key(password, salt, _PBKDF2_ITERATIONS)
+    return salt + nonce + AESGCM(key).encrypt(nonce, data, _MAGIC)
 
 
-def _decrypt(data: bytes, password: str) -> bytes:
-    """Reverse of _encrypt. Raises WrongPasswordError on bad password/data.
-    Returns the still-compressed message bytes."""
-    if len(data) < _SALT_SIZE + _NONCE_SIZE:
-        raise WrongPasswordError("Hidden payload is too short/corrupted to decrypt.")
+def _decrypt(data: bytes, password: str, iterations: int, aad) -> bytes:
+    """Reverse of _encrypt. Raises WrongPasswordError on bad password or data."""
+    if len(data) < _SALT_SIZE + _NONCE_SIZE + 16:
+        raise WrongPasswordError("Hidden payload is too short or damaged to decrypt.")
     salt = data[:_SALT_SIZE]
     nonce = data[_SALT_SIZE:_SALT_SIZE + _NONCE_SIZE]
-    ciphertext = data[_SALT_SIZE + _NONCE_SIZE:]
-    key = _derive_key(password, salt)
+    key = _derive_key(password, salt, iterations)
     try:
-        return AESGCM(key).decrypt(nonce, ciphertext, None)
+        return AESGCM(key).decrypt(nonce, data[_SALT_SIZE + _NONCE_SIZE:], aad)
     except InvalidTag as exc:
         raise WrongPasswordError(
-            "Decryption failed: wrong password, or the stego text was corrupted/altered."
+            "Decryption failed: wrong password, or the text was changed or damaged."
         ) from exc
 
 
@@ -144,54 +143,62 @@ def _decrypt(data: bytes, password: str) -> bytes:
 # Steganography layer (internal)
 # --------------------------------------------------------------------------
 
-def _bytes_to_bits(data: bytes) -> str:
-    return ''.join(f'{byte:08b}' for byte in data)
-
-
-def _bits_to_bytes(bits: str) -> bytes:
-    n = len(bits) // 8
-    return bytes(int(bits[i * 8:(i + 1) * 8], 2) for i in range(n))
-
-
-def _hide_bytes_in_text(cover: str, data: bytes) -> str:
-    """Interleave invisible bit-characters representing `data` into `cover`."""
-    bits = _bytes_to_bits(data)
-    zw_sequence = ''.join(
-        _BIT1_CHAR if b == '1' else _BIT0_CHAR for b in bits
+def _bytes_to_symbols(data: bytes) -> str:
+    return ''.join(
+        _ALPHABET[(byte >> shift) & 3] for byte in data for shift in (6, 4, 2, 0)
     )
-    payload = zw_sequence + _END_MARKER
 
-    cover_chars = list(cover)
-    if not cover_chars:
-        # No cover text given — the invisible payload is returned alone.
-        return payload
 
-    out = []
-    ci = 0
-    for p_ch in payload:
-        if ci < len(cover_chars):
-            out.append(cover_chars[ci])
-            ci += 1
-        out.append(p_ch)
-    out.extend(cover_chars[ci:])  # leftover cover chars if payload was shorter
+def _symbols_to_bytes(symbols: str) -> bytes:
+    out = bytearray()
+    for i in range(0, len(symbols) - len(symbols) % 4, 4):
+        byte = 0
+        for ch in symbols[i:i + 4]:
+            byte = (byte << 2) | _ALPHABET.index(ch)
+        out.append(byte)
+    return bytes(out)
+
+
+def _insert_positions(cover: str) -> list:
+    """Places where hidden characters can go without changing how text looks:
+    just after a space or line break. Inserting anywhere else can split an
+    emoji, detach an accent or break letter joining in scripts like Arabic."""
+    return [
+        i + 1
+        for i, ch in enumerate(cover[:-1])
+        if ch in ' \n' and not unicodedata.category(cover[i + 1]).startswith('M')
+    ]
+
+
+def _hide(cover: str, symbols: str) -> str:
+    positions = _insert_positions(cover)
+    if not positions:
+        return cover + symbols
+    # Spread the hidden characters evenly over the available places.
+    size = -(-len(symbols) // len(positions))
+    out, last = [], 0
+    for n, pos in enumerate(positions):
+        out.append(cover[last:pos])
+        out.append(symbols[n * size:(n + 1) * size])
+        last = pos
+    out.append(cover[last:])
     return ''.join(out)
 
 
-def _extract_bytes_from_text(stego: str):
-    """Pull the invisible bit-sequence out of stego text and decode to bytes.
-    Returns None if no valid payload/end-marker is found."""
-    seq = ''.join(ch for ch in stego if ch in _ALL_ZW_CHARS)
+def _extract_v2(stego: str):
+    """Return the format 2 payload (without its marker), or None."""
+    data = _symbols_to_bytes(''.join(ch for ch in stego if ch in _ALPHABET))
+    return data[len(_MAGIC):] if data.startswith(_MAGIC) else None
 
-    end_idx = seq.find(_END_MARKER)
-    if end_idx == -1:
-        return None
 
-    bit_chars = seq[:end_idx]
-    bits = ''.join('1' if c == _BIT1_CHAR else '0' for c in bit_chars)
-    bits = bits[: len(bits) - (len(bits) % 8)]  # drop any stray incomplete byte
-    if not bits:
+def _extract_v1(stego: str):
+    """Return a format 1 payload, or None."""
+    seq = ''.join(ch for ch in stego if ch in _V1_CHARS)
+    end = seq.find(_V1_END)
+    if end < 8:
         return None
-    return _bits_to_bytes(bits)
+    bits = ''.join('1' if ch == _V1_BIT1 else '0' for ch in seq[:end])
+    return bytes(int(bits[i:i + 8], 2) for i in range(0, len(bits) - 7, 8))
 
 
 # --------------------------------------------------------------------------
@@ -221,8 +228,10 @@ def encode_message(cover: str, message: str, password: str) -> str:
         strip invisible characters.
 
     Raises:
-        TypeError / ValueError for invalid arguments (non-string types,
-        or empty message/password).
+        TypeError:  an argument is not a string.
+        ValueError: message or password is empty, or cover already contains
+                    one of the characters used for hiding (U+2061 to U+2064),
+                    for example because it already carries a hidden message.
     """
     if not isinstance(cover, str) or not isinstance(message, str) or not isinstance(password, str):
         raise TypeError("cover, message, and password must all be strings.")
@@ -231,9 +240,14 @@ def encode_message(cover: str, message: str, password: str) -> str:
     if password == "":
         raise ValueError("password must not be empty.")
 
-    compressed = _compress(message.encode('utf-8'))
-    encrypted = _encrypt(compressed, password)
-    return _hide_bytes_in_text(cover, encrypted)
+    if any(ch in _ALPHABET for ch in cover):
+        raise ValueError(
+            "The normal text already contains hidden characters (U+2061 to U+2064). "
+            "Remove them first, for example with: stegtexthider scan FILE --clean -o NEWFILE"
+        )
+
+    encrypted = _encrypt(_compress(message.encode('utf-8')), password)
+    return _hide(cover, _bytes_to_symbols(_MAGIC + encrypted))
 
 
 def decode_message(stego_text: str, password: str) -> str:
@@ -262,11 +276,15 @@ def decode_message(stego_text: str, password: str) -> str:
     if not isinstance(stego_text, str) or not isinstance(password, str):
         raise TypeError("stego_text and password must both be strings.")
 
-    data = _extract_bytes_from_text(stego_text)
-    if data is None:
-        raise NoHiddenDataError("No hidden data found in the provided text.")
+    data = _extract_v2(stego_text)
+    if data is not None:
+        compressed = _decrypt(data, password, _PBKDF2_ITERATIONS, _MAGIC)
+    else:
+        data = _extract_v1(stego_text)
+        if data is None:
+            raise NoHiddenDataError("No hidden data found in the provided text.")
+        compressed = _decrypt(data, password, _V1_ITERATIONS, None)
 
-    compressed = _decrypt(data, password)
     try:
         plaintext = _decompress(compressed)
     except zlib.error as exc:
@@ -286,4 +304,4 @@ def has_hidden_data(stego_text: str) -> bool:
     """
     if not isinstance(stego_text, str):
         raise TypeError("stego_text must be a string.")
-    return _extract_bytes_from_text(stego_text) is not None
+    return _extract_v2(stego_text) is not None or _extract_v1(stego_text) is not None

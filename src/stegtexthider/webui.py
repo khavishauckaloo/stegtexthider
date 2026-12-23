@@ -21,6 +21,7 @@ recommended unless you understand the exposure it creates.
 import json
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 from .core import (
     encode_message,
@@ -30,9 +31,11 @@ from .core import (
     NoHiddenDataError,
     WrongPasswordError,
 )
+from .scan import scan_text
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8765
+MAX_REQUEST_BYTES = 5 * 1024 * 1024
 
 
 # --------------------------------------------------------------------------
@@ -46,224 +49,86 @@ _HTML_PAGE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>stegtexthider :: web console</title>
+<title>stegtexthider</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 <style>
-  :root {
-    --bg: #050a14;
-    --panel: #0a1428;
-    --panel-border: #14335c;
-    --accent: #29e0ff;
-    --accent-dim: #1080a0;
-    --text: #c9e8ff;
-    --text-dim: #5f87ab;
-    --green: #39ff88;
-    --red: #ff5470;
-    --amber: #ffcc66;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    min-height: 100vh;
-    background:
-      radial-gradient(circle at 15% 0%, #0c1c38 0%, transparent 45%),
-      radial-gradient(circle at 85% 100%, #081428 0%, transparent 40%),
-      var(--bg);
-    color: var(--text);
-    font-family: "Fira Code", "JetBrains Mono", "Courier New", monospace;
-    padding: 24px 16px 64px;
-  }
-  .scanlines {
-    pointer-events: none;
-    position: fixed; inset: 0;
-    background: repeating-linear-gradient(
-      to bottom, rgba(41, 224, 255, 0.025) 0px, rgba(41, 224, 255, 0.025) 1px,
-      transparent 1px, transparent 3px
-    );
-    z-index: 999;
-  }
-  .wrap { max-width: 780px; margin: 0 auto; }
-  header { margin-bottom: 28px; }
-  .brand {
-    font-size: 1.6rem;
-    letter-spacing: 1px;
-    color: var(--accent);
-    text-shadow: 0 0 12px rgba(41, 224, 255, 0.55);
-  }
-  .brand .caret {
-    display: inline-block;
-    animation: blink 1s step-end infinite;
-  }
-  @keyframes blink { 50% { opacity: 0; } }
-  .subtitle { color: var(--text-dim); margin-top: 6px; font-size: 0.85rem; }
-
-  .tabs { display: flex; gap: 2px; margin-bottom: 0; }
-  .tab {
-    flex: 1;
-    text-align: center;
-    padding: 10px 8px;
-    background: #08132a;
-    border: 1px solid var(--panel-border);
-    border-bottom: none;
-    color: var(--text-dim);
-    cursor: pointer;
-    letter-spacing: 1px;
-    font-size: 0.85rem;
-    user-select: none;
-  }
-  .tab.active {
-    color: var(--accent);
-    background: var(--panel);
-    box-shadow: inset 0 2px 0 var(--accent);
-  }
-
-  .panel {
-    background: var(--panel);
-    border: 1px solid var(--panel-border);
-    padding: 22px;
-    box-shadow: 0 0 30px rgba(20, 51, 92, 0.35);
-    display: none;
-  }
-  .panel.active { display: block; }
-
-  label {
-    display: block;
-    font-size: 0.78rem;
-    letter-spacing: 0.5px;
-    color: var(--accent-dim);
-    margin: 16px 0 6px;
-  }
-  label:first-of-type { margin-top: 0; }
-  .hint { color: var(--text-dim); font-size: 0.72rem; margin-top: 4px; }
-
-  textarea, input[type="text"], input[type="password"] {
-    width: 100%;
-    background: #030814;
-    border: 1px solid var(--panel-border);
-    color: var(--text);
-    padding: 10px 12px;
-    font-family: inherit;
-    font-size: 0.9rem;
-    resize: vertical;
-    outline: none;
-  }
-  textarea:focus, input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent-dim);
-  }
-  textarea { min-height: 90px; }
-  textarea.mono-result { min-height: 110px; color: var(--green); }
-
-  .pw-row { position: relative; }
-  .pw-row input { padding-right: 70px; }
-  .pw-toggle {
-    position: absolute;
-    right: 6px; top: 6px;
-    background: none;
-    border: 1px solid var(--panel-border);
-    color: var(--text-dim);
-    font-size: 0.7rem;
-    padding: 6px 8px;
-    cursor: pointer;
-  }
-  .pw-toggle:hover { color: var(--accent); border-color: var(--accent); }
-
-  .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  .row > * { flex: 1; }
-
-  button.primary {
-    margin-top: 20px;
-    width: 100%;
-    padding: 12px;
-    background: linear-gradient(180deg, #103a5c, #0a2540);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    letter-spacing: 1px;
-    font-family: inherit;
-    font-size: 0.9rem;
-    cursor: pointer;
-    text-transform: uppercase;
-  }
-  button.primary:hover {
-    background: linear-gradient(180deg, #154a72, #0d2d4d);
-    box-shadow: 0 0 14px rgba(41, 224, 255, 0.35);
-  }
-  button.primary:disabled { opacity: 0.5; cursor: default; }
-
-  button.ghost {
-    background: none;
-    border: 1px solid var(--panel-border);
-    color: var(--text-dim);
-    padding: 8px 12px;
-    font-family: inherit;
-    font-size: 0.75rem;
-    cursor: pointer;
-  }
-  button.ghost:hover { color: var(--accent); border-color: var(--accent); }
-
-  .result-block { margin-top: 18px; }
-  .result-actions { display: flex; gap: 8px; margin-top: 8px; }
-
-  .status {
-    margin-top: 14px;
-    padding: 10px 12px;
-    font-size: 0.82rem;
-    border-left: 3px solid transparent;
-    display: none;
-    white-space: pre-wrap;
-  }
-  .status.ok { display: block; border-color: var(--green); color: var(--green); background: rgba(57, 255, 136, 0.06); }
-  .status.err { display: block; border-color: var(--red); color: var(--red); background: rgba(255, 84, 112, 0.06); }
-  .status.info { display: block; border-color: var(--amber); color: var(--amber); background: rgba(255, 204, 102, 0.06); }
-
-  .filebtn-wrap { margin-top: 10px; }
-  input[type="file"] { display: none; }
-
-  footer {
-    max-width: 780px; margin: 30px auto 0;
-    color: var(--text-dim); font-size: 0.72rem; text-align: center;
-    letter-spacing: 0.5px;
-  }
+  :root { --bg:#131313; --card:#181818; --fg:#eee; --mut:#a0a0a0; --line:#2c2c2c; --ac:#e5e7eb; --ac2:#242424; --on:#111; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:1rem/1.65 "Liberation Mono",ui-monospace,Menlo,Consolas,monospace; }
+  button, input, textarea { font-family:inherit; }
+  :focus-visible { outline:2px solid var(--ac); outline-offset:3px; }
+  .wrap { max-width:46rem; margin:0 auto; padding:2.5rem 1.25rem 1rem; }
+  .brand { margin:0; color:#fff; font-size:clamp(1.9rem,6vw,2.6rem); line-height:1.1; letter-spacing:-.02em; }
+  .subtitle { margin:.6rem 0 1.75rem; color:var(--mut); }
+  .tabs { display:flex; gap:.45rem; margin-bottom:1rem; }
+  .tab { padding:.45rem 1.1rem; background:none; border:1px solid transparent; border-radius:40px; color:var(--mut); font-size:.95rem; cursor:pointer; }
+  .tab:hover { background:var(--ac2); border-color:var(--line); color:var(--fg); }
+  .tab.active { background:var(--ac2); color:var(--ac); font-weight:700; }
+  .panel { display:none; padding:1.4rem; background:var(--card); border:1px solid var(--line); border-radius:6px; }
+  .panel.active { display:block; }
+  label { display:block; margin:1.1rem 0 .4rem; font-size:.88rem; font-weight:700; }
+  label:first-of-type { margin-top:0; }
+  .hint { margin-top:.35rem; color:var(--mut); font-size:.78rem; }
+  textarea, input[type="text"], input[type="password"] { width:100%; padding:.65rem .8rem; background:var(--bg); border:1px solid var(--line); border-radius:6px; color:var(--fg); font-size:.9rem; resize:vertical; }
+  textarea:focus, input:focus { outline:none; border-color:var(--ac); }
+  textarea { min-height:5.5rem; }
+  .pw-row { position:relative; }
+  .pw-row input { padding-right:5rem; }
+  .pw-toggle { position:absolute; right:.35rem; top:50%; transform:translateY(-50%); }
+  .primary, .ghost, .pw-toggle { border-radius:40px; border:1px solid var(--line); background:var(--card); color:var(--fg); font-weight:700; cursor:pointer; }
+  .primary { margin-top:1.4rem; padding:.6rem 1.4rem; background:var(--ac); border-color:var(--ac); color:var(--on); }
+  .primary:hover { background:#fff; }
+  .ghost { padding:.45rem 1rem; font-size:.8rem; }
+  .pw-toggle { padding:.2rem .7rem; font-size:.72rem; }
+  .ghost:hover, .pw-toggle:hover { border-color:var(--ac); }
+  .result-block { margin-top:1.1rem; }
+  .result-actions, .filebtn-wrap { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.6rem; }
+  .status { display:none; margin-top:1rem; padding:.6rem .8rem; border:1px solid var(--line); border-radius:6px; background:var(--ac2); font-size:.85rem; white-space:pre-wrap; }
+  .status.ok, .status.info, .status.err { display:block; }
+  .status.err { border-color:#8a4a4a; color:#f0b4b4; }
+  input[type="file"] { display:none; }
+  footer { max-width:46rem; margin:2rem auto 0; padding:1.25rem 1.25rem 2.5rem; border-top:1px solid var(--line); color:var(--mut); font-size:.8rem; }
+  footer a { color:var(--ac); }
 </style>
 </head>
 <body>
-<div class="scanlines"></div>
 <div class="wrap">
   <header>
-    <div class="brand">&gt; stegtexthider<span class="caret">_</span></div>
-    <div class="subtitle">local web console — AES-256-GCM · zlib compressed · invisible-character text steganography</div>
+    <h1 class="brand">stegtexthider</h1>
+    <div class="subtitle">Hide a secret message inside ordinary text. It runs on your computer.</div>
   </header>
 
   <div class="tabs">
-    <div class="tab active" data-tab="encode">[ ENCODE ]</div>
-    <div class="tab" data-tab="decode">[ DECODE ]</div>
-    <div class="tab" data-tab="check">[ CHECK ]</div>
+    <button type="button" class="tab active" data-tab="encode">Hide</button>
+    <button type="button" class="tab" data-tab="decode">Reveal</button>
+    <button type="button" class="tab" data-tab="check">Check</button>
   </div>
 
   <!-- ENCODE PANEL -->
   <div class="panel active" id="panel-encode">
-    <label for="enc-cover">Cover text (optional)</label>
-    <textarea id="enc-cover" placeholder="The visible text a third party will actually see. Leave blank if you don't need one."></textarea>
-    <div class="hint">This is what's shown when the result is opened/read — the secret rides invisibly alongside it.</div>
+    <label for="enc-cover">Normal text (optional)</label>
+    <textarea id="enc-cover" placeholder="The text everyone can see, e.g. See you at lunch tomorrow."></textarea>
+    <div class="hint">People see only this. Your secret travels inside it, unseen.</div>
 
     <label for="enc-message">Secret message</label>
     <textarea id="enc-message" placeholder="The secret you want to hide"></textarea>
 
     <label for="enc-password">Password</label>
     <div class="pw-row">
-      <input type="password" id="enc-password" placeholder="Password used to encrypt the message">
-      <button class="pw-toggle" data-target="enc-password">SHOW</button>
+      <input type="password" id="enc-password" placeholder="Choose a strong password">
+      <button class="pw-toggle" data-target="enc-password">Show</button>
     </div>
-    <div class="hint">Case-sensitive. The exact same password is required to decode later — there's no recovery.</div>
+    <div class="hint">Capital letters matter. A forgotten password cannot be recovered.</div>
 
     <button class="primary" id="enc-submit">Hide message</button>
     <div class="status" id="enc-status"></div>
 
     <div class="result-block" id="enc-result-block" style="display:none;">
-      <label>Result — stego text</label>
+      <label>Your text with the secret inside</label>
       <textarea class="mono-result" id="enc-result" readonly></textarea>
-      <div class="hint">Contains invisible characters. If you're sending this to someone else or posting it anywhere, <strong>download it and share the file</strong> — pasting the raw text into a chat/post box risks the platform silently stripping the invisible characters. Clipboard copy is fine for pasting on the <em>same device</em> (e.g. into your own file).</div>
+      <div class="hint">To send it, <strong>download the file and attach it</strong>. Many apps remove the hidden characters from pasted text.</div>
       <div class="result-actions">
-        <button class="ghost" id="enc-download">Download .txt (recommended for sharing)</button>
+        <button class="ghost" id="enc-download">Download file</button>
         <button class="ghost" id="enc-copy">Copy to clipboard</button>
       </div>
     </div>
@@ -271,25 +136,25 @@ _HTML_PAGE = r"""<!doctype html>
 
   <!-- DECODE PANEL -->
   <div class="panel" id="panel-decode">
-    <label for="dec-stego">Stego text</label>
-    <textarea id="dec-stego" placeholder="Paste the stego text here, or (recommended) upload the .txt file below"></textarea>
-    <div class="hint">If you received this as a file, upload it directly rather than copy-pasting its contents from wherever it was sent — copying out of a chat/email UI can lose invisible characters the same way posting them does.</div>
+    <label for="dec-stego">Text with a hidden message</label>
+    <textarea id="dec-stego" placeholder="Upload the file below, or paste the text here"></textarea>
+    <div class="hint">If you received a file, upload it. Copying and pasting can lose the hidden characters.</div>
     <div class="filebtn-wrap">
-      <button class="ghost" id="dec-upload-btn">Upload .txt file (recommended)</button>
+      <button class="ghost" id="dec-upload-btn">Upload file</button>
       <input type="file" id="dec-upload" accept=".txt,text/plain">
     </div>
 
     <label for="dec-password">Password</label>
     <div class="pw-row">
-      <input type="password" id="dec-password" placeholder="Password used at encode time">
-      <button class="pw-toggle" data-target="dec-password">SHOW</button>
+      <input type="password" id="dec-password" placeholder="The password used to hide it">
+      <button class="pw-toggle" data-target="dec-password">Show</button>
     </div>
 
     <button class="primary" id="dec-submit">Reveal message</button>
     <div class="status" id="dec-status"></div>
 
     <div class="result-block" id="dec-result-block" style="display:none;">
-      <label>Result — decoded message</label>
+      <label>Hidden message</label>
       <textarea class="mono-result" id="dec-result" readonly></textarea>
       <div class="result-actions">
         <button class="ghost" id="dec-copy">Copy to clipboard</button>
@@ -300,9 +165,9 @@ _HTML_PAGE = r"""<!doctype html>
   <!-- CHECK PANEL -->
   <div class="panel" id="panel-check">
     <label for="chk-stego">Text to check</label>
-    <textarea id="chk-stego" placeholder="Paste any text — check whether it contains a hidden payload at all (no password needed)"></textarea>
+    <textarea id="chk-stego" placeholder="Paste any text to see if something is hidden in it. No password needed."></textarea>
     <div class="filebtn-wrap">
-      <button class="ghost" id="chk-upload-btn">Upload .txt file</button>
+      <button class="ghost" id="chk-upload-btn">Upload file</button>
       <input type="file" id="chk-upload" accept=".txt,text/plain">
     </div>
 
@@ -313,7 +178,7 @@ _HTML_PAGE = r"""<!doctype html>
 </div>
 
 <footer>
-  stegtexthider — running locally, nothing leaves this machine.
+  Runs on your computer. Nothing is sent online. Made by <a href="https://khavishauckaloo.github.io/">Khavish Auckaloo</a>.
 </footer>
 
 <script>
@@ -333,7 +198,7 @@ _HTML_PAGE = r"""<!doctype html>
       const input = document.getElementById(btn.dataset.target);
       const showing = input.type === 'text';
       input.type = showing ? 'password' : 'text';
-      btn.textContent = showing ? 'SHOW' : 'HIDE';
+      btn.textContent = showing ? 'Show' : 'Hide';
     });
   });
 
@@ -369,14 +234,14 @@ _HTML_PAGE = r"""<!doctype html>
     const message = document.getElementById('enc-message').value;
     const password = document.getElementById('enc-password').value;
 
-    if (!message) { setStatus('enc-status', 'err', 'Error: secret message is required.'); return; }
-    if (!password) { setStatus('enc-status', 'err', 'Error: password is required.'); return; }
+    if (!message) { setStatus('enc-status', 'err', 'Type your secret message first.'); return; }
+    if (!password) { setStatus('enc-status', 'err', 'Type a password first.'); return; }
 
     try {
       const data = await postJSON('/api/encode', { cover, message, password });
       document.getElementById('enc-result').value = data.stego_text;
       document.getElementById('enc-result-block').style.display = 'block';
-      setStatus('enc-status', 'ok', 'Done. Message hidden successfully.');
+      setStatus('enc-status', 'ok', 'Done. Your message is hidden.');
     } catch (e) {
       setStatus('enc-status', 'err', 'Error: ' + e.message);
     }
@@ -397,7 +262,7 @@ _HTML_PAGE = r"""<!doctype html>
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'stego.txt';
+    a.href = url; a.download = 'message.txt';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
   });
@@ -420,14 +285,14 @@ _HTML_PAGE = r"""<!doctype html>
     const stego_text = document.getElementById('dec-stego').value;
     const password = document.getElementById('dec-password').value;
 
-    if (!stego_text) { setStatus('dec-status', 'err', 'Error: stego text is required.'); return; }
-    if (!password) { setStatus('dec-status', 'err', 'Error: password is required.'); return; }
+    if (!stego_text) { setStatus('dec-status', 'err', 'Add the text or upload the file first.'); return; }
+    if (!password) { setStatus('dec-status', 'err', 'Type a password first.'); return; }
 
     try {
       const data = await postJSON('/api/decode', { stego_text, password });
       document.getElementById('dec-result').value = data.message;
       document.getElementById('dec-result-block').style.display = 'block';
-      setStatus('dec-status', 'ok', 'Done. Message revealed successfully.');
+      setStatus('dec-status', 'ok', 'Done. Here is the hidden message.');
     } catch (e) {
       setStatus('dec-status', 'err', 'Error: ' + e.message);
     }
@@ -458,14 +323,16 @@ _HTML_PAGE = r"""<!doctype html>
   document.getElementById('chk-submit').addEventListener('click', async () => {
     clearStatus('chk-status');
     const stego_text = document.getElementById('chk-stego').value;
-    if (!stego_text) { setStatus('chk-status', 'err', 'Error: text to check is required.'); return; }
+    if (!stego_text) { setStatus('chk-status', 'err', 'Add some text to check first.'); return; }
 
     try {
       const data = await postJSON('/api/check', { stego_text });
       if (data.has_hidden_data) {
-        setStatus('chk-status', 'ok', 'Hidden data detected in this text (password not checked).');
+        setStatus('chk-status', 'ok', 'Something is hidden in this text.');
       } else {
-        setStatus('chk-status', 'info', 'No hidden data found in this text.');
+        setStatus('chk-status', 'info', data.invisible_count
+          ? 'No stegtexthider message, but ' + data.invisible_count + ' invisible character(s) found.'
+          : 'Nothing hidden found.');
       }
     } catch (e) {
       setStatus('chk-status', 'err', 'Error: ' + e.message);
@@ -482,7 +349,7 @@ _HTML_PAGE = r"""<!doctype html>
 # --------------------------------------------------------------------------
 
 class _Handler(BaseHTTPRequestHandler):
-    server_version = "stegtexthider-webui/1.0"
+    server_version = "stegtexthider-webui"
 
     def log_message(self, fmt, *args):
         # Silence default request logging to keep the terminal clean;
@@ -505,27 +372,75 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('X-Frame-Options', 'DENY')
+        self.send_header('Referrer-Policy', 'no-referrer')
+        super().end_headers()
+
+    def _host_allowed(self):
+        """On localhost, accept only local Host names. This stops another web
+        site from reaching the server through a domain that points to 127.0.0.1."""
+        if self.server.server_address[0] != '127.0.0.1':
+            return True  # the user chose to expose it with --host
+        host = self.headers.get('Host', '').rsplit(':', 1)[0].lower()
+        return host in ('127.0.0.1', 'localhost')
+
     def do_GET(self):
-        if self.path in ('/', ''):
+        if not self._host_allowed():
+            self._send_json(403, {"error": "Forbidden."})
+        elif self.path == '/':
             self._send_html()
+        elif self.path == '/favicon.png':
+            self._send_favicon()
         else:
             self._send_json(404, {"error": "Not found."})
+
+    def _send_favicon(self):
+        body = (Path(__file__).parent / 'favicon.png').read_bytes()
+        self.send_response(200)
+        self.send_header('Content-Type', 'image/png')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_POST(self):
         try:
             length = int(self.headers.get('Content-Length', 0))
-            raw = self.rfile.read(length) if length else b''
-            body = json.loads(raw) if raw else {}
-        except (ValueError, json.JSONDecodeError):
+        except ValueError:
+            length = -1
+        if length < 0:
+            self._send_json(400, {"error": "Invalid Content-Length."})
+            return
+        if length > MAX_REQUEST_BYTES:
+            self._send_json(413, {"error": "That is too large."})
+            return
+        # Read the body before refusing anything, or some systems drop the reply.
+        raw = self.rfile.read(length)
+        if not self._host_allowed():
+            self._send_json(403, {"error": "Forbidden."})
+            return
+        # Other web sites cannot send this content type without permission.
+        content_type = self.headers.get('Content-Type', '').split(';')[0].strip()
+        if content_type != 'application/json':
+            self._send_json(415, {"error": "Content-Type must be application/json."})
+            return
+        try:
+            body = json.loads(raw or b'{}')
+        except (ValueError, RecursionError):
+            body = None
+        if not isinstance(body, dict):
             self._send_json(400, {"error": "Invalid JSON request body."})
             return
 
-        if self.path == '/api/encode':
-            self._handle_encode(body)
-        elif self.path == '/api/decode':
-            self._handle_decode(body)
-        elif self.path == '/api/check':
-            self._handle_check(body)
+        handler = {
+            '/api/encode': self._handle_encode,
+            '/api/decode': self._handle_decode,
+            '/api/check': self._handle_check,
+        }.get(self.path)
+        if handler:
+            handler(body)
         else:
             self._send_json(404, {"error": "Not found."})
 
@@ -549,14 +464,15 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": str(exc), "error_type": "no_hidden_data"})
         except WrongPasswordError as exc:
             self._send_json(400, {"error": str(exc), "error_type": "wrong_password"})
-        except TypeError as exc:
+        except (TypeError, ValueError) as exc:
             self._send_json(400, {"error": str(exc)})
 
     def _handle_check(self, body):
         stego_text = body.get('stego_text') or ''
         try:
             found = has_hidden_data(stego_text)
-            self._send_json(200, {"has_hidden_data": found})
+            self._send_json(200, {"has_hidden_data": found,
+                                  "invisible_count": len(scan_text(stego_text))})
         except TypeError as exc:
             self._send_json(400, {"error": str(exc)})
 
@@ -564,7 +480,7 @@ class _Handler(BaseHTTPRequestHandler):
 def run_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT, open_browser: bool = True):
     """Start the local web UI server and block until interrupted (Ctrl+C)."""
     server = ThreadingHTTPServer((host, port), _Handler)
-    url = f"http://{host}:{port}/"
+    url = f"http://{host}:{server.server_port}/"
 
     print(f"stegtexthider web UI running at {url}")
     if host not in ("127.0.0.1", "localhost"):
