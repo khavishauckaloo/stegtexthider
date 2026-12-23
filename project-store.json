@@ -1,0 +1,28 @@
+{
+  "name": "stegtexthider",
+  "tagline": "Hide a password-protected message inside ordinary text",
+  "description": "Hide a secret message inside ordinary-looking text, using characters that do not show up on screen. The message is encrypted with a password before it is hidden.\n\nUse it in your browser, from the terminal, or from your own Python code. It can also find and remove invisible characters in files.",
+  "tags": [
+    "Python",
+    "Cryptography",
+    "PyPI",
+    "131 tests"
+  ],
+  "category": "Scripts",
+  "type": "Encryption",
+  "symbol": "eye-off",
+  "install_notes": "Install with: pip install stegtexthider",
+  "downloads": [
+    {
+      "platform": "Linux",
+      "url": "https://github.com/khavishauckaloo/stegtexthider/releases/download/v0.3.0/stegtexthider-0.3.0.tar.gz",
+      "keep_updated": true
+    }
+  ],
+  "icon": ".github/icon.png",
+  "screenshots": [
+    ".github/app/hide.png",
+    ".github/app/reveal.png",
+    ".github/app/check.png"
+  ]
+}
