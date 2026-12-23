@@ -3,6 +3,8 @@ name: Tests
 on:
   push:
     branches: [main]
+    # Skip commits that only change the website details (made by Pagesmith).
+    paths-ignore: [project-store.json, ".github/icon.png", ".github/app/**"]
   pull_request:
   workflow_call:
 
