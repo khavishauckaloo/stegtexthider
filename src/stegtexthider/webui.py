@@ -21,7 +21,6 @@ recommended unless you understand the exposure it creates.
 import json
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 
 from .core import (
     encode_message,
@@ -50,7 +49,7 @@ _HTML_PAGE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>stegtexthider</title>
-<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='5' fill='%23131313'/><path d='m4 17 6-6-6-6M12 19h8' fill='none' stroke='%23e5e7eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
   :root { --bg:#131313; --card:#181818; --fg:#eee; --mut:#a0a0a0; --line:#2c2c2c; --ac:#e5e7eb; --ac2:#242424; --on:#111; color-scheme:dark; }
   * { box-sizing:border-box; }
@@ -392,18 +391,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Forbidden."})
         elif self.path == '/':
             self._send_html()
-        elif self.path == '/favicon.png':
-            self._send_favicon()
         else:
             self._send_json(404, {"error": "Not found."})
-
-    def _send_favicon(self):
-        body = (Path(__file__).parent / 'favicon.png').read_bytes()
-        self.send_response(200)
-        self.send_header('Content-Type', 'image/png')
-        self.send_header('Content-Length', str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
 
     def do_POST(self):
         try:

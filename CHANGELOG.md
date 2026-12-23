@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- The web page's browser tab now shows a terminal symbol. The app icon was
+  removed, as this is mainly a command line tool.
+
 ## 0.3.0
 
 - **Fixed:** messages could not be read back when the cover text contained

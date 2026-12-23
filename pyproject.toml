@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stegtexthider"
-version = "0.3.0"
+version = "0.3.1"
 description = "Hide password-encrypted secrets inside plain text using invisible Unicode characters."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -48,9 +48,6 @@ stegtexthider = "stegtexthider.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-
-[tool.setuptools.package-data]
-stegtexthider = ["favicon.png"]
 
 [tool.pytest.ini_options]
 # Ensure "src" is searched before the repo root when resolving imports,

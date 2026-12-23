@@ -40,8 +40,9 @@ def test_page_and_icon(port):
     assert response.status == 200 and b"stegtexthider" in data
     assert response.getheader("Cache-Control") == "no-store"
     assert response.getheader("X-Frame-Options") == "DENY"
-    response, data = request(port, "GET", "/favicon.png")
-    assert response.status == 200 and data.startswith(b"\x89PNG")
+    # The tab icon is written into the page, so there is no icon file to serve.
+    assert b'<link rel="icon" href="data:image/svg+xml,' in data
+    assert request(port, "GET", "/favicon.png")[0].status == 404
     assert request(port, "GET", "/../cli.py")[0].status == 404
 
 
