@@ -10,7 +10,7 @@
   ],
   "category": "Scripts",
   "type": "Encryption",
-  "symbol": "eye-off",
+  "symbol": "terminal",
   "install_notes": "Install with: pip install stegtexthider",
   "downloads": [
     {
@@ -19,7 +19,7 @@
       "keep_updated": true
     }
   ],
-  "icon": ".github/icon.png",
+  "icon": "",
   "screenshots": [
     ".github/app/hide.png",
     ".github/app/reveal.png",
