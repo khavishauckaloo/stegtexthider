@@ -1,15 +1,19 @@
-# stegtexthider
+<h1 align="center">stegtexthider</h1>
 
-**Hide a secret message inside ordinary text.**
+<p align="center"><i>Hide a secret message inside ordinary text.</i></p>
+
+<p align="center">
+  <a href="https://github.com/khavishauckaloo/stegtexthider/actions/workflows/tests.yml"><img src="https://github.com/khavishauckaloo/stegtexthider/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://pypi.org/project/stegtexthider/"><img src="https://img.shields.io/pypi/v/stegtexthider" alt="PyPI"></a>
+  <a href="https://github.com/khavishauckaloo/stegtexthider/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/python-3.9%2B-blue" alt="Python 3.9+">
+</p>
 
 You write something normal, like *"See you at lunch tomorrow."* Your secret travels inside it, using characters that do not show on screen. A password locks the secret, so only someone with the password can read it.
 
-[![PyPI](https://img.shields.io/pypi/v/stegtexthider)](https://pypi.org/project/stegtexthider/)
-![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)
-[![Tests](https://github.com/khavishauckaloo/stegtexthider/actions/workflows/tests.yml/badge.svg)](https://github.com/khavishauckaloo/stegtexthider/actions/workflows/tests.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/khavishauckaloo/stegtexthider/blob/main/LICENSE)
-
-![The Hide screen](https://raw.githubusercontent.com/khavishauckaloo/stegtexthider/main/.github/app/hide.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/khavishauckaloo/stegtexthider/main/.github/app/hide.png" alt="The Hide screen">
+</p>
 
 ## Why I built this
 
@@ -46,13 +50,17 @@ A page opens in your web browser. It runs on your own computer, and nothing is s
 
 Open the **Reveal** tab, upload the file, type the password and press **Reveal message**.
 
-![The Reveal screen](https://raw.githubusercontent.com/khavishauckaloo/stegtexthider/main/.github/app/reveal.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/khavishauckaloo/stegtexthider/main/.github/app/reveal.png" alt="The Reveal screen">
+</p>
 
 ### 4. Check a text
 
 The **Check** tab tells you if something is hidden in a text. You do not need the password, and it does not show the message.
 
-![The Check screen](https://raw.githubusercontent.com/khavishauckaloo/stegtexthider/main/.github/app/check.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/khavishauckaloo/stegtexthider/main/.github/app/check.png" alt="The Check screen">
+</p>
 
 ## How it works
 
@@ -163,4 +171,4 @@ See [ARCHITECTURE.md](https://github.com/khavishauckaloo/stegtexthider/blob/main
 
 ## License
 
-[MIT](https://github.com/khavishauckaloo/stegtexthider/blob/main/LICENSE)
+[MIT](https://github.com/khavishauckaloo/stegtexthider/blob/main/LICENSE) © 2026 Khavish Auckaloo.
