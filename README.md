@@ -23,6 +23,8 @@ So I built it. "See you at lunch tomorrow" can really mean something else, and y
 
 ## Get started
 
+Works on Linux and Windows. It may also run on macOS, but I do not test it there.
+
 You need [Python](https://www.python.org/downloads/) 3.9 or newer. Open a terminal and run:
 
 ```bash
@@ -39,7 +41,7 @@ A page opens in your web browser. It runs on your own computer, and nothing is s
 1. Open the **Hide** tab.
 2. Type some normal text. This is what people will see.
 3. Type your secret message.
-4. Choose a password.
+4. Choose a password and type it again to confirm. It needs at least 8 characters, with a digit, an uppercase letter and a lowercase letter.
 5. Press **Hide message**, then **Download file**.
 
 ### 2. Send it
@@ -161,7 +163,7 @@ Without this step the browser tests show as `skipped`.
 | [`test_webui.py`](https://github.com/khavishauckaloo/stegtexthider/blob/main/tests/test_webui.py) | The local web server, including refusing other web sites |
 | [`test_browser.py`](https://github.com/khavishauckaloo/stegtexthider/blob/main/tests/test_browser.py) | Buttons, download, upload and phone-sized screens |
 
-GitHub runs them on Linux, Windows and macOS with Python 3.9 to 3.13 for every change.
+GitHub runs them on Linux and Windows with Python 3.9 to 3.13 for every code change. macOS is not tested.
 
 **Not covered:** whether a particular chat or email app keeps the hidden characters. To test one, send yourself a harmless message both as an attached file and as pasted text, then try to reveal each.
 
