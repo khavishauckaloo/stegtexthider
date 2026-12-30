@@ -42,10 +42,12 @@ def page(browser, url):
     assert errors == []
 
 
-def hide(page, secret="the secret", password="pw"):
+def hide(page, secret="the secret", password="Testing123"):
     page.fill("#enc-cover", "See you at lunch tomorrow.")
     page.fill("#enc-message", secret)
     page.fill("#enc-password", password)
+    page.fill("#enc-password", password)
+    page.fill("#enc-confirm", password)
     page.click("#enc-submit")
     page.wait_for_selector("#enc-result-block", state="visible")
     return page.input_value("#enc-result")
@@ -60,7 +62,7 @@ def test_hide_download_upload_reveal(page, tmp_path):
     page.click("[data-tab=decode]")
     page.set_input_files("#dec-upload", str(saved))
     page.wait_for_function("document.querySelector('#dec-stego').value.length > 0")
-    page.fill("#dec-password", "pw")
+    page.fill("#dec-password", "Testing123")
     page.click("#dec-submit")
     page.wait_for_selector("#dec-result-block", state="visible")
     assert page.input_value("#dec-result") == "the secret"
