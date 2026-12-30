@@ -163,7 +163,7 @@ Without this step the browser tests show as `skipped`.
 | [`test_webui.py`](https://github.com/khavishauckaloo/stegtexthider/blob/main/tests/test_webui.py) | The local web server, including refusing other web sites |
 | [`test_browser.py`](https://github.com/khavishauckaloo/stegtexthider/blob/main/tests/test_browser.py) | Buttons, download, upload and phone-sized screens |
 
-GitHub runs them on Linux and Windows with Python 3.9 to 3.13 for every code change. macOS is not tested.
+GitHub runs them on Linux and Windows with Python 3.9 to 3.14 for every code change. macOS is not tested.
 
 **Not covered:** whether a particular chat or email app keeps the hidden characters. To test one, send yourself a harmless message both as an attached file and as pasted text, then try to reveal each.
 
