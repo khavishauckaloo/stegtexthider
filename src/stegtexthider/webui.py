@@ -119,12 +119,14 @@ _HTML_PAGE = r"""<!doctype html>
       <input type="password" id="enc-password" placeholder="Choose a strong password">
       <button class="pw-toggle" data-target="enc-password">Show</button>
     </div>
+    <div class="hint">At least 8 characters, with a digit, an uppercase letter and a lowercase letter.</div>
 
     <label for="enc-confirm">Confirm password</label>
     <div class="pw-row">
       <input type="password" id="enc-confirm" placeholder="Type the same password again">
       <button class="pw-toggle" data-target="enc-confirm">Show</button>
     </div>
+    <div class="hint">Keep it safe. A forgotten password cannot be recovered.</div>
 
     <button class="primary" id="enc-submit">Hide message</button>
     <div class="status" id="enc-status"></div>

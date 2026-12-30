@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2
+
+- The web page asks for the password twice when hiding a message. It needs at
+  least 8 characters, with a digit, an uppercase letter and a lowercase letter.
+- Clearer messages on the web page, in green and red.
+- On the Check tab, Backspace now removes hidden characters.
+- Tested on Linux and Windows. macOS is no longer tested.
+
 ## 0.3.1
 
 - The web page's browser tab now shows a terminal symbol. The app icon was

@@ -46,7 +46,6 @@ def hide(page, secret="the secret", password="Testing123"):
     page.fill("#enc-cover", "See you at lunch tomorrow.")
     page.fill("#enc-message", secret)
     page.fill("#enc-password", password)
-    page.fill("#enc-password", password)
     page.fill("#enc-confirm", password)
     page.click("#enc-submit")
     page.wait_for_selector("#enc-result-block", state="visible")
@@ -78,6 +77,37 @@ def test_wrong_password_and_missing_fields(page):
     page.click("#dec-submit")
     page.wait_for_selector("#dec-status.err")
     assert not page.is_visible("#dec-result-block")
+
+
+@pytest.mark.parametrize("password,confirm,words", [
+    ("Testing123", "Testing124", "do not match"),
+    ("Testing123", "", "do not match"),
+    ("Test123", "Test123", "at least 8 characters"),
+    ("Testingabc", "Testingabc", "one digit"),
+    ("testing123", "testing123", "one uppercase"),
+    ("TESTING123", "TESTING123", "one lowercase"),
+])
+def test_bad_new_password_is_refused(page, password, confirm, words):
+    page.fill("#enc-message", "the secret")
+    page.fill("#enc-password", password)
+    page.fill("#enc-confirm", confirm)
+    page.click("#enc-submit")
+    assert words in page.text_content("#enc-status.err")
+    assert not page.is_visible("#enc-result-block")
+
+
+def test_password_rules_and_warning_are_shown(page):
+    assert page.is_visible("text=At least 8 characters")
+    assert page.is_visible("text=A forgotten password cannot be recovered")
+
+
+def test_backspace_removes_hidden_characters(page):
+    stego = hide(page)
+    page.click("[data-tab=check]")
+    page.fill("#chk-stego", "Hi" + stego[len("See "):].split("y")[0])
+    page.press("#chk-stego", "End")
+    page.press("#chk-stego", "Backspace")
+    assert page.input_value("#chk-stego") == "H"
 
 
 def test_check_tab(page):
