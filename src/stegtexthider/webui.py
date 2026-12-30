@@ -85,6 +85,8 @@ _HTML_PAGE = r"""<!doctype html>
   .status { display:none; margin-top:1rem; padding:.6rem .8rem; border:1px solid var(--line); border-radius:6px; background:var(--ac2); font-size:.85rem; white-space:pre-wrap; }
   .status.ok, .status.info, .status.err { display:block; }
   .status.err { border-color:#8a4a4a; color:#f0b4b4; }
+  #enc-status.ok, #dec-status.ok, #chk-status.ok { border-color:#4a8a5a; color:#b4f0c0; }
+  #chk-status.info { border-color:#8a4a4a; color:#f0b4b4; }
   input[type="file"] { display:none; }
   footer { max-width:46rem; margin:2rem auto 0; padding:1.25rem 1.25rem 2.5rem; border-top:1px solid var(--line); color:var(--mut); font-size:.8rem; }
   footer a { color:var(--ac); }
@@ -117,7 +119,12 @@ _HTML_PAGE = r"""<!doctype html>
       <input type="password" id="enc-password" placeholder="Choose a strong password">
       <button class="pw-toggle" data-target="enc-password">Show</button>
     </div>
-    <div class="hint">Capital letters matter. A forgotten password cannot be recovered.</div>
+
+    <label for="enc-confirm">Confirm password</label>
+    <div class="pw-row">
+      <input type="password" id="enc-confirm" placeholder="Type the same password again">
+      <button class="pw-toggle" data-target="enc-confirm">Show</button>
+    </div>
 
     <button class="primary" id="enc-submit">Hide message</button>
     <div class="status" id="enc-status"></div>
@@ -233,16 +240,24 @@ _HTML_PAGE = r"""<!doctype html>
     const message = document.getElementById('enc-message').value;
     const password = document.getElementById('enc-password').value;
 
-    if (!message) { setStatus('enc-status', 'err', 'Type your secret message first.'); return; }
-    if (!password) { setStatus('enc-status', 'err', 'Type a password first.'); return; }
+    if (!message) { setStatus('enc-status', 'err', 'Please enter your secret message first.'); return; }
+    if (!password) { setStatus('enc-status', 'err', 'Please enter a password.'); return; }
+    if (password !== document.getElementById('enc-confirm').value) {
+      setStatus('enc-status', 'err', 'The passwords you entered do not match. Please try again.');
+      return;
+    }
 
+    if (password.length < 8 || !/[0-9]/.test(password) || !/\p{Lu}/u.test(password) || !/\p{Ll}/u.test(password)) {
+      setStatus('enc-status', 'err', 'Your password must be at least 8 characters long and include at least one digit, one uppercase letter and one lowercase letter.');
+      return;
+    }
     try {
       const data = await postJSON('/api/encode', { cover, message, password });
       document.getElementById('enc-result').value = data.stego_text;
       document.getElementById('enc-result-block').style.display = 'block';
-      setStatus('enc-status', 'ok', 'Done. Your message is hidden.');
+      setStatus('enc-status', 'ok', 'Your message has been hidden successfully.');
     } catch (e) {
-      setStatus('enc-status', 'err', 'Error: ' + e.message);
+      setStatus('enc-status', 'err', e.message);
     }
   });
 
@@ -250,9 +265,9 @@ _HTML_PAGE = r"""<!doctype html>
     const text = document.getElementById('enc-result').value;
     try {
       await navigator.clipboard.writeText(text);
-      setStatus('enc-status', 'ok', 'Copied to clipboard.');
+      setStatus('enc-status', 'ok', 'Copied to the clipboard successfully.');
     } catch (e) {
-      setStatus('enc-status', 'err', 'Could not access clipboard: ' + e.message);
+      setStatus('enc-status', 'err', 'Unable to access the clipboard: ' + e.message);
     }
   });
 
@@ -284,16 +299,16 @@ _HTML_PAGE = r"""<!doctype html>
     const stego_text = document.getElementById('dec-stego').value;
     const password = document.getElementById('dec-password').value;
 
-    if (!stego_text) { setStatus('dec-status', 'err', 'Add the text or upload the file first.'); return; }
-    if (!password) { setStatus('dec-status', 'err', 'Type a password first.'); return; }
+    if (!stego_text) { setStatus('dec-status', 'err', 'Please paste the text or upload a file.'); return; }
+    if (!password) { setStatus('dec-status', 'err', 'Please enter a password.'); return; }
 
     try {
       const data = await postJSON('/api/decode', { stego_text, password });
       document.getElementById('dec-result').value = data.message;
       document.getElementById('dec-result-block').style.display = 'block';
-      setStatus('dec-status', 'ok', 'Done. Here is the hidden message.');
+      setStatus('dec-status', 'ok', 'The hidden message has been revealed successfully.');
     } catch (e) {
-      setStatus('dec-status', 'err', 'Error: ' + e.message);
+      setStatus('dec-status', 'err', e.message);
     }
   });
 
@@ -301,9 +316,9 @@ _HTML_PAGE = r"""<!doctype html>
     const text = document.getElementById('dec-result').value;
     try {
       await navigator.clipboard.writeText(text);
-      setStatus('dec-status', 'ok', 'Copied to clipboard.');
+      setStatus('dec-status', 'ok', 'Copied to the clipboard successfully.');
     } catch (e) {
-      setStatus('dec-status', 'err', 'Could not access clipboard: ' + e.message);
+      setStatus('dec-status', 'err', 'Unable to access the clipboard: ' + e.message);
     }
   });
 
@@ -315,26 +330,43 @@ _HTML_PAGE = r"""<!doctype html>
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => { document.getElementById('chk-stego').value = reader.result; };
+    reader.onload = () => { document.getElementById('chk-stego').value = reader.result; clearStatus('chk-status'); };
     reader.readAsText(file);
+    e.target.value = '';  // so the next upload is noticed, even of the same file
   });
+
+  // Hidden characters have no width, so Backspace would seem to do nothing.
+  // Remove a run of them together with the visible character before it.
+  document.getElementById('chk-stego').addEventListener('keydown', (e) => {
+    const box = e.target, end = box.selectionStart;
+    if (e.key !== 'Backspace' || end !== box.selectionEnd) return;
+    const before = box.value.slice(0, end);
+    const run = before.match(/[\u200c\u200d\u2060-\u2064]{2,}$/);
+    if (!run) return;
+    const rest = Array.from(before.slice(0, run.index));
+    rest.pop();
+    e.preventDefault();
+    box.setRangeText('', rest.join('').length, end, 'end');
+    clearStatus('chk-status');
+  });
+  document.getElementById('chk-stego').addEventListener('input', () => clearStatus('chk-status'));
 
   document.getElementById('chk-submit').addEventListener('click', async () => {
     clearStatus('chk-status');
     const stego_text = document.getElementById('chk-stego').value;
-    if (!stego_text) { setStatus('chk-status', 'err', 'Add some text to check first.'); return; }
+    if (!stego_text) { setStatus('chk-status', 'err', 'Please enter some text or upload a file to check.'); return; }
 
     try {
       const data = await postJSON('/api/check', { stego_text });
       if (data.has_hidden_data) {
-        setStatus('chk-status', 'ok', 'Something is hidden in this text.');
+        setStatus('chk-status', 'ok', 'A hidden message was detected in this text.');
       } else {
         setStatus('chk-status', 'info', data.invisible_count
-          ? 'No stegtexthider message, but ' + data.invisible_count + ' invisible character(s) found.'
-          : 'Nothing hidden found.');
+          ? 'No stegtexthider message was detected. However, ' + data.invisible_count + ' invisible character(s) were found.'
+          : 'No hidden content was detected.');
       }
     } catch (e) {
-      setStatus('chk-status', 'err', 'Error: ' + e.message);
+      setStatus('chk-status', 'err', e.message);
     }
   });
 </script>
@@ -403,7 +435,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "Invalid Content-Length."})
             return
         if length > MAX_REQUEST_BYTES:
-            self._send_json(413, {"error": "That is too large."})
+            self._send_json(413, {"error": "The submitted content is too large."})
             return
         # Read the body before refusing anything, or some systems drop the reply.
         raw = self.rfile.read(length)
