@@ -19,7 +19,7 @@ from .core import (
 )
 from .scan import Finding, scan_text, clean_text
 
-__version__ = "0.3.2"
+__version__ = "0.3.3"
 
 __all__ = [
     "encode_message",

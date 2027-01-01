@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- The web page uses amethyst colours.
+
 ## 0.3.2
 
 - The web page asks for the password twice when hiding a message. It needs at

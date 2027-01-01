@@ -49,9 +49,9 @@ _HTML_PAGE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>stegtexthider</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='5' fill='%23131313'/><path d='m4 17 6-6-6-6M12 19h8' fill='none' stroke='%23e5e7eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='5' fill='%23131313'/><path d='m4 17 6-6-6-6M12 19h8' fill='none' stroke='%23c45cff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
-  :root { --bg:#131313; --card:#181818; --fg:#eee; --mut:#a0a0a0; --line:#2c2c2c; --ac:#e5e7eb; --ac2:#242424; --on:#111; color-scheme:dark; }
+  :root { --bg:#131313; --card:#181818; --fg:#eee; --mut:#a0a0a0; --line:#3f2a57; --ac:#c45cff; --ac2:#242424; --on:#fff; color-scheme:dark; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:1rem/1.65 "Liberation Mono",ui-monospace,Menlo,Consolas,monospace; }
   button, input, textarea { font-family:inherit; }
@@ -76,7 +76,7 @@ _HTML_PAGE = r"""<!doctype html>
   .pw-toggle { position:absolute; right:.35rem; top:50%; transform:translateY(-50%); }
   .primary, .ghost, .pw-toggle { border-radius:40px; border:1px solid var(--line); background:var(--card); color:var(--fg); font-weight:700; cursor:pointer; }
   .primary { margin-top:1.4rem; padding:.6rem 1.4rem; background:var(--ac); border-color:var(--ac); color:var(--on); }
-  .primary:hover { background:#fff; }
+  .primary:hover { background:#d27bff; }
   .ghost { padding:.45rem 1rem; font-size:.8rem; }
   .pw-toggle { padding:.2rem .7rem; font-size:.72rem; }
   .ghost:hover, .pw-toggle:hover { border-color:var(--ac); }

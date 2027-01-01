@@ -4,9 +4,9 @@
 
 <p align="center">
   <a href="https://github.com/khavishauckaloo/stegtexthider/actions/workflows/tests.yml"><img src="https://github.com/khavishauckaloo/stegtexthider/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
-  <a href="https://pypi.org/project/stegtexthider/"><img src="https://img.shields.io/pypi/v/stegtexthider" alt="PyPI"></a>
-  <a href="https://github.com/khavishauckaloo/stegtexthider/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/python-3.9%2B-blue" alt="Python 3.9+">
+  <a href="https://pypi.org/project/stegtexthider/"><img src="https://img.shields.io/pypi/v/stegtexthider?color=8b2fd0" alt="PyPI"></a>
+  <a href="https://github.com/khavishauckaloo/stegtexthider/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b2fd0" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/python-3.9%2B-8b2fd0" alt="Python 3.9+">
 </p>
 
 You write something normal, like *"See you at lunch tomorrow."* Your secret travels inside it, using characters that do not show on screen. A password locks the secret, so only someone with the password can read it.
