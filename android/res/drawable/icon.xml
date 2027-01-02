@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The terminal symbol from the web page's tab. -->
+<!-- The same symbol as the web page's tab. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="96dp" android:height="96dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#131313" android:strokeColor="#3f2a57" android:strokeWidth="0.6"
-        android:pathData="M6,0.5h12a5.5,5.5 0,0 1,5.5 5.5v12a5.5,5.5 0,0 1,-5.5 5.5h-12a5.5,5.5 0,0 1,-5.5 -5.5v-12a5.5,5.5 0,0 1,5.5 -5.5z" />
-    <path android:strokeColor="#c45cff" android:strokeWidth="2" android:strokeLineCap="round"
-        android:strokeLineJoin="round" android:pathData="M5,16l5,-5l-5,-5M12,18h7" />
+    android:width="96dp" android:height="96dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#1e1e1e" android:strokeColor="#e5e7eb" android:strokeWidth="3"
+        android:pathData="M12.5,1.5h23a11,11 0,0 1,11 11v23a11,11 0,0 1,-11 11h-23a11,11 0,0 1,-11 -11v-23a11,11 0,0 1,11 -11z" />
+    <group android:translateX="10.8" android:translateY="10.8" android:scaleX="1.1" android:scaleY="1.1">
+        <path android:strokeColor="#e5e7eb" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M14,2H6a2,2 0,0 0,-2 2v16a2,2 0,0 0,2 2h12a2,2 0,0 0,2 -2V8zM14,2v6h6" />
+        <path android:strokeColor="#c45cff" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M8,12.5l2.5,2.5L8,17.5M13,17.5h3" />
+    </group>
 </vector>

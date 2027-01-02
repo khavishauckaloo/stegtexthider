@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.4
+
+- The web page has the full amethyst style: a tinted background, gradient
+  buttons and a glow.
+- A new icon for the browser tab, the page header and the Android app.
+
 ## 0.3.3
 
 - The web page uses amethyst colours.

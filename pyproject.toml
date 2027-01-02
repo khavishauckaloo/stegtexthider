@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stegtexthider"
-version = "0.3.3"
+version = "0.3.4"
 description = "Hide password-encrypted secrets inside plain text using invisible Unicode characters."
 readme = "README.md"
 requires-python = ">=3.9"

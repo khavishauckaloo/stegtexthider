@@ -38,7 +38,7 @@ MAX_REQUEST_BYTES = 5 * 1024 * 1024
 
 
 # --------------------------------------------------------------------------
-# Single-page front end (dark, hacker-terminal styled). Pure HTML/CSS/JS,
+# Single-page front end (dark, amethyst). Pure HTML/CSS/JS,
 # no external assets, no CDN — everything needed is inlined below so the
 # UI works fully offline.
 # --------------------------------------------------------------------------
@@ -49,12 +49,15 @@ _HTML_PAGE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>stegtexthider</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='5' fill='%23131313'/><path d='m4 17 6-6-6-6M12 19h8' fill='none' stroke='%23c45cff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><rect x='1.5' y='1.5' width='45' height='45' rx='11' fill='%231e1e1e' stroke='%23e5e7eb' stroke-width='3'/><g transform='translate(10.8 10.8) scale(1.1)' fill='none' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' stroke='%23e5e7eb'/><path d='m8 12.5 2.5 2.5L8 17.5M13 17.5h3' stroke='%23c45cff'/></g></svg>">
 <style>
-  :root { --bg:#131313; --card:#181818; --fg:#eee; --mut:#a0a0a0; --line:#3f2a57; --ac:#c45cff; --ac2:#242424; --on:#fff; color-scheme:dark; }
+  :root { --bg:#131313; --card:#181818; --fg:#eee; --mut:#a0a0a0; --line:#3f2a57; --ac:#c45cff; --ac2:#242424; --deep:#8b2fd0; --soft:rgba(196,92,255,.12); --on:#fff; color-scheme:dark; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:1rem/1.65 "Liberation Mono",ui-monospace,Menlo,Consolas,monospace; }
+  body { margin:0; min-height:100vh; background:radial-gradient(60rem 30rem at 100% -10%,rgba(196,92,255,.13),transparent 70%) no-repeat,var(--bg); color:var(--fg); font:1rem/1.65 "Liberation Mono",ui-monospace,Menlo,Consolas,monospace; }
   button, input, textarea { font-family:inherit; }
+  .head { display:flex; align-items:center; gap:1rem; }
+  .logo { width:3.4rem; height:3.4rem; flex:none; border-radius:13px; box-shadow:0 0 18px rgba(196,92,255,.3); }
+  .brand::after { content:""; display:block; width:3.2rem; height:3px; margin-top:.4rem; border-radius:3px; background:linear-gradient(90deg,var(--ac),transparent); }
   :focus-visible { outline:2px solid var(--ac); outline-offset:3px; }
   .wrap { max-width:46rem; margin:0 auto; padding:2.5rem 1.25rem 1rem; }
   .brand { margin:0; color:#fff; font-size:clamp(1.9rem,6vw,2.6rem); line-height:1.1; letter-spacing:-.02em; }
@@ -62,21 +65,21 @@ _HTML_PAGE = r"""<!doctype html>
   .tabs { display:flex; gap:.45rem; margin-bottom:1rem; }
   .tab { padding:.45rem 1.1rem; background:none; border:1px solid transparent; border-radius:40px; color:var(--mut); font-size:.95rem; cursor:pointer; }
   .tab:hover { background:var(--ac2); border-color:var(--line); color:var(--fg); }
-  .tab.active { background:var(--ac2); color:var(--ac); font-weight:700; }
-  .panel { display:none; padding:1.4rem; background:var(--card); border:1px solid var(--line); border-radius:6px; }
+  .tab.active { background:var(--soft); border-color:var(--line); color:var(--ac); font-weight:700; box-shadow:inset 0 -3px var(--ac); }
+  .panel { display:none; padding:1.4rem; background:linear-gradient(160deg,var(--soft),transparent 30%),var(--card); border:1px solid var(--line); border-radius:8px; }
   .panel.active { display:block; }
   label { display:block; margin:1.1rem 0 .4rem; font-size:.88rem; font-weight:700; }
   label:first-of-type { margin-top:0; }
   .hint { margin-top:.35rem; color:var(--mut); font-size:.78rem; }
   textarea, input[type="text"], input[type="password"] { width:100%; padding:.65rem .8rem; background:var(--bg); border:1px solid var(--line); border-radius:6px; color:var(--fg); font-size:.9rem; resize:vertical; }
-  textarea:focus, input:focus { outline:none; border-color:var(--ac); }
+  textarea:focus, input:focus { outline:none; border-color:var(--ac); box-shadow:0 0 0 3px var(--soft); }
   textarea { min-height:5.5rem; }
   .pw-row { position:relative; }
   .pw-row input { padding-right:5rem; }
   .pw-toggle { position:absolute; right:.35rem; top:50%; transform:translateY(-50%); }
   .primary, .ghost, .pw-toggle { border-radius:40px; border:1px solid var(--line); background:var(--card); color:var(--fg); font-weight:700; cursor:pointer; }
-  .primary { margin-top:1.4rem; padding:.6rem 1.4rem; background:var(--ac); border-color:var(--ac); color:var(--on); }
-  .primary:hover { background:#d27bff; }
+  .primary { margin-top:1.4rem; padding:.6rem 1.4rem; background:linear-gradient(135deg,var(--ac),var(--deep)); border-color:var(--ac); color:var(--on); }
+  .primary:hover { box-shadow:0 8px 24px rgba(196,92,255,.32); }
   .ghost { padding:.45rem 1rem; font-size:.8rem; }
   .pw-toggle { padding:.2rem .7rem; font-size:.72rem; }
   .ghost:hover, .pw-toggle:hover { border-color:var(--ac); }
@@ -95,7 +98,7 @@ _HTML_PAGE = r"""<!doctype html>
 <body>
 <div class="wrap">
   <header>
-    <h1 class="brand">stegtexthider</h1>
+    <div class="head"><svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' class='logo' aria-hidden='true'><rect x='1.5' y='1.5' width='45' height='45' rx='11' fill='#1e1e1e' stroke='#e5e7eb' stroke-width='3'/><g transform='translate(10.8 10.8) scale(1.1)' fill='none' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6' stroke='#e5e7eb'/><path d='m8 12.5 2.5 2.5L8 17.5M13 17.5h3' stroke='#c45cff'/></g></svg><h1 class="brand">stegtexthider</h1></div>
     <div class="subtitle">Hide a secret message inside ordinary text. It runs on your computer.</div>
   </header>
 
