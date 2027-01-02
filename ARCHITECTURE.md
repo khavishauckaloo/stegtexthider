@@ -77,3 +77,9 @@ endpoints (`/api/encode`, `/api/decode`, `/api/check`). It refuses unfamiliar
 
 Pushing a `v*` tag runs `.github/workflows/release.yml`: all tests, then the
 build, then publishing to PyPI.
+
+## Packages
+
+`packaging/build-deb.sh` builds the `.deb` from `src/`.
+
+The Android app in `android/` shows the same page as the web UI (`android/build.sh` takes it from `webui.py`). The page talks to `Stego.java`, a Java copy of the format in `core.py` and `scan.py`, instead of a local server. `android/test.sh` checks that each side opens the other's messages.

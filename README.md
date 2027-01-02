@@ -34,6 +34,19 @@ stegtexthider --web-ui
 
 A page opens in your web browser. It runs on your own computer, and nothing is sent online. To stop it, press `Ctrl+C` in the terminal.
 
+### On Ubuntu or Debian
+
+Download [stegtexthider_all.deb](https://github.com/khavishauckaloo/stegtexthider/releases/latest/download/stegtexthider_all.deb), then:
+
+```bash
+sudo apt install ./stegtexthider_all.deb
+stegtexthider --web-ui
+```
+
+### On Android
+
+Download [stegtexthider.apk](https://github.com/khavishauckaloo/stegtexthider/releases/latest/download/stegtexthider.apk), open it and allow the install. It needs Android 8 or newer, works without an internet connection, and opens messages made on a computer.
+
 ## How to use it
 
 ### 1. Hide a message

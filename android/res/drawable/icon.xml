@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The terminal symbol from the web page's tab. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp" android:height="96dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#131313" android:strokeColor="#3f2a57" android:strokeWidth="0.6"
+        android:pathData="M6,0.5h12a5.5,5.5 0,0 1,5.5 5.5v12a5.5,5.5 0,0 1,-5.5 5.5h-12a5.5,5.5 0,0 1,-5.5 -5.5v-12a5.5,5.5 0,0 1,5.5 -5.5z" />
+    <path android:strokeColor="#c45cff" android:strokeWidth="2" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M5,16l5,-5l-5,-5M12,18h7" />
+</vector>

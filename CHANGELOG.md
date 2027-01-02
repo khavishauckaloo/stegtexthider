@@ -3,6 +3,7 @@
 ## 0.3.3
 
 - The web page uses amethyst colours.
+- An Android app and a `.deb` package for Ubuntu and Debian on the release page.
 
 ## 0.3.2
 

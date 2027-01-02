@@ -1,0 +1,41 @@
+name: Packages
+
+# Builds the downloadable packages and puts them on the release of this version.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the .deb and check that it installs
+        run: |
+          ./packaging/build-deb.sh
+          sudo apt-get update
+          sudo apt-get install -y ./dist/*.deb
+          cd /tmp && stegtexthider --help >/dev/null
+      - name: Android app, signed with the release key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STEG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$KEYSTORE" ] && [ -n "$STEG_KEYSTORE_PASSWORD" ] || { echo "Add the ANDROID_KEYSTORE secrets first."; exit 1; }
+          sudo apt-get install -y aapt apksigner zipalign dalvik-exchange android-sdk-platform-23
+          printf %s "$KEYSTORE" | base64 -d >"$RUNNER_TEMP/release.keystore"
+          ./android/test.sh
+          STEG_KEYSTORE="$RUNNER_TEMP/release.keystore" ./android/build.sh
+          cp android/build/stegtexthider.apk dist/
+      - name: Add them to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          gh release view "v$version" >/dev/null 2>&1 ||
+            gh release create "v$version" --title "stegtexthider $version" --notes "Downloads for stegtexthider $version."
+          gh release upload "v$version" dist/* --clobber

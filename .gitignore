@@ -10,3 +10,4 @@ venv/
 
 .coverage
 .hypothesis/
+android/build/
