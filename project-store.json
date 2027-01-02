@@ -11,12 +11,17 @@
   "category": "Scripts",
   "type": "Encryption",
   "symbol": "terminal",
-  "install_notes": "Install with: pip install stegtexthider",
+  "install_notes": "Linux: sudo apt install ./stegtexthider_all.deb, or pip install stegtexthider. Android: open the .apk and allow the install.",
   "downloads": [
     {
       "platform": "Linux",
-      "url": "https://github.com/khavishauckaloo/stegtexthider/releases/download/v0.3.1/stegtexthider-0.3.1.tar.gz",
-      "keep_updated": true
+      "url": "https://github.com/khavishauckaloo/stegtexthider/releases/latest/download/stegtexthider_all.deb",
+      "keep_updated": false
+    },
+    {
+      "platform": "Android",
+      "url": "https://github.com/khavishauckaloo/stegtexthider/releases/latest/download/stegtexthider.apk",
+      "keep_updated": false
     }
   ],
   "icon": "",
